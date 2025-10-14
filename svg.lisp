@@ -183,6 +183,10 @@
       (format stream "\" fill=~s/>"
               (color nil fill-color))))
 
+(defun comment (stream comment-text)
+  "Leave a comment in the SVG stream."
+  (format stream "<!-- ~a -->" comment-text))
+
 (defun regular-polygon (stream center side-count radius
                         &key
                           (angle-offset 0.0)

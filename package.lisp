@@ -3,6 +3,7 @@
 (defpackage #:svg
   (:use #:cl #:3d-vectors)
   (:export
+   #:comment
    #:rectangle
    #:circle
    #:ellipse
