@@ -4,6 +4,9 @@
   (:use #:cl #:3d-vectors)
   (:export
    #:start-examples
+   #:poly-example
+   #:mandel-svg
+   #:polygon-art
    #:mandel-example
    #:polygon-example
    ))
@@ -16,22 +19,33 @@
     (format t "Visit:~%~{~a~}" (mapcar #'car hunchentoot::*easy-handler-alist*))
     easy-handler))
 
+(defun poly-example (&key
+                       (stream *standard-output*)
+                       (count (+ 180 (random 180)))
+                       (center (vec2 0 0))
+                       (sides (+ 3 (random 7)))
+                       (spins (1+ (random 5.0)))
+                       (offset (random (/ pi 2)))
+                       (step (1+ (random 5))))
+  (svg:with-svg (stream 1200 1200 :default-stroke-width 0.0015)
+    (let ((msg  (format nil "(svg-examples:poly-example :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
+                        count center sides spins offset step)))
+      (svg:comment stream msg)
+      (hunchentoot:log-message* :info msg))
+    (loop :for i :below count :by step :do
+      (svg:regular-polygon
+       stream
+       center
+       sides
+       (- 1.0 (/ i count))
+       :angle-offset (+ offset (* i (/ pi (/ count spins))))
+       :stroke-color (vec4 0 0.8 0 1)
+       :fill-color (vec4 (random 1.0) (+ 0.2 (random 0.5)) (random 1.0) 0.25)))))
+
 (hunchentoot:define-easy-handler (gensvg :uri "/") ()
   (setf (hunchentoot:content-type*) "image/svg+xml")
-  (with-output-to-string (outf)
-    (svg:with-svg (outf 1200 1200 :default-stroke-width 0.0015)
-      (let ((count (+ 180 (random 180)))
-            (center (vec2 0 0))
-            (sides (+ 3 (random 7)))
-            (spins (1+ (random 5.0)))
-            (offset (random (/ pi 2)))
-            (step (1+ (random 5))))
-        (loop :for i :below count :by step :do
-          (svg:regular-polygon
-           outf center sides (- 1.0 (/ i count))
-           :angle-offset (+ offset (* i (/ pi (/ count spins))))
-           :stroke-color (vec4 0 0.8 0 1)
-           :fill-color (vec4 (random 1.0) (+ 0.2 (random 0.5)) (random 1.0) 0.25)))))))
+  (with-output-to-string (stream)
+    (poly-example :stream stream)))
 
 (defun complex-to-vector (num)
   (vec2 (realpart num) (imagpart num)))
@@ -43,64 +57,66 @@
 (defun mandel-iterate (z &optional (c 0.0) (exp 2.0))
   (+ c (expt z exp)))
 
-(hunchentoot:define-easy-handler (mandelsvg :uri "/mandel") ()
-  (setf (hunchentoot:content-type*) "image/svg+xml")
-  (with-output-to-string (outf)
-    (let ((c (random-complex 3.8 3.80))
-          (exp (+ 1.0  (random pi))))
-      (svg:with-svg (outf
+(defun mandel-svg (&key (stream *standard-output*)
+                     (c (random-complex 3.8 3.80))
+                     (exp (+ 1.0  (random pi))))
+  (svg:with-svg (stream
                      2048 2048
                      :default-stroke-width 0.000015
                      :view-min (vec2 -2.5 -2.5)
                      :view-width (vec2 5.0 5.0)
                      :title (format nil "C: ~a exp: ~a" c exp))
-        (loop
-          :with xmin = -1.25
-          :with xmax = 1.25
-          :with xcount = 8
-          :with dx = (/ (- xmax xmin)
-                        xcount)
-          :for i :below xcount
-          :for curx = (+ xmin (* dx i))
-          :do
-             (loop
-               :with ymin = -1.25
-               :with ymax = 1.25
-               :with ycount = 256
-               :with dy = (/ (- ymax ymin)
-                             ycount)
-               :for j :below ycount
-               :for cury = (+ ymin (* dy j))
-               :for pt = (complex curx cury)
+    (let ((msg (format nil "(svg-examples:mandel-svg :c ~a :exp ~a)"
+                       c exp)))
+      (svg:comment stream msg)
+      (hunchentoot:log-message* :info msg))
+    (loop
+      :with xmin = -1.25
+      :with xmax = 1.25
+      :with xcount = 8
+      :with dx = (/ (- xmax xmin)
+                    xcount)
+      :for i :below xcount
+      :for curx = (+ xmin (* dx i))
+      :do
+         (loop
+           :with ymin = -1.25
+           :with ymax = 1.25
+           :with ycount = 256
+           :with dy = (/ (- ymax ymin)
+                         ycount)
+           :for j :below ycount
+           :for cury = (+ ymin (* dy j))
+           :for pt = (complex curx cury)
                
-               :do
-                  (loop
-                    :with alpha = 0.2
-                    :for mpt = pt :then goes-to
-                    :for i :below 9
-                    :while (< (abs mpt) 4.0)
-                    :for goes-to = (mandel-iterate mpt c exp)
-                      :then (mandel-iterate goes-to c exp)
-                    :with green = (random 0.2)
-                    :for color :in (list (vec4 (random 0.2) green (random 1.0) alpha)
-                                         (vec4 (random 0.3) green (random 0.9) alpha)
-                                         (vec4 (random 0.4) green (random 0.8) alpha)
-                                         (vec4 (random 0.5) green (random 0.7) alpha)
-                                         (vec4 (random 0.6) green (random 0.6) alpha)
-                                         (vec4 (random 0.7) green (random 0.5) alpha)
-                                         (vec4 (random 0.8) green (random 0.4) alpha)
-                                         (vec4 (random 0.9) green (random 0.3) alpha)
-                                         (vec4 (random 1.0) green (random 0.2) alpha))
-                    :do
-                       (svg:line outf
-                                 (complex-to-vector mpt)
-                                 (complex-to-vector goes-to)
-                                 :stroke-width 0.002
-                                 :stroke-color color)
+           :do
+              (loop
+                :with alpha = 0.2
+                :for mpt = pt :then goes-to
+                :for i :below 9
+                :while (< (abs mpt) 4.0)
+                :for goes-to = (mandel-iterate mpt c exp)
+                  :then (mandel-iterate goes-to c exp)
+                :with green = (random 0.2)
+                :for color :in (list (vec4 (random 0.2) green (random 1.0) alpha)
+                                     (vec4 (random 0.3) green (random 0.9) alpha)
+                                     (vec4 (random 0.4) green (random 0.8) alpha)
+                                     (vec4 (random 0.5) green (random 0.7) alpha)
+                                     (vec4 (random 0.6) green (random 0.6) alpha)
+                                     (vec4 (random 0.7) green (random 0.5) alpha)
+                                     (vec4 (random 0.8) green (random 0.4) alpha)
+                                     (vec4 (random 0.9) green (random 0.3) alpha)
+                                     (vec4 (random 1.0) green (random 0.2) alpha))
+                :do
+                   (svg:line stream
+                             (complex-to-vector mpt)
+                             (complex-to-vector goes-to)
+                             :stroke-width 0.002
+                             :stroke-color color)
 
-                    )
-               ))
-        (svg:circle outf (complex-to-vector c) (/ 2.5 120) :fill-color (vec4 1.0 0.0 0.0 0.5))
+                )
+           ))
+        (svg:circle stream (complex-to-vector c) (/ 2.5 120) :fill-color (vec4 1.0 0.0 0.0 0.5))
         ;; (let* ((count 3600))
         ;;   (loop
         ;;     :for pts = (sort (loop :for pt = (+ (random-complex)) :then (+ (mandel-iterate pt))
@@ -110,12 +126,16 @@
         ;;                      :key #'abs)
         ;;     :for i :below count :by 1
         ;;     :do
-        ;;        (svg:polygon outf (mapcar #'complex-to-vector pts)
+        ;;        (svg:polygon stream (mapcar #'complex-to-vector pts)
         ;;                     :stroke-color (vec4 (random 0.2) (random 0.2) (random 0.2) 0.8)
         ;;                     :stroke-width 0.0014
         ;;                     :fill-color (vec4 (random 0.5) (+ 0.2 (random 0.125)) (random 0.5) 0.000125)
         ;;                     )))
-        ))))
+        ))
+(hunchentoot:define-easy-handler (mandelsvg :uri "/mandel") ()
+  (setf (hunchentoot:content-type*) "image/svg+xml")
+  (with-output-to-string (outf)
+    (mandel-svg :stream outf)))
 
 (hunchentoot:define-easy-handler (testsvg :uri "/test") ()
   (setf (hunchentoot:content-type*) "image/svg+xml")
@@ -155,9 +175,12 @@
                       (offset (random (* pi 7)))
                       (step (1+ (random 5)))
                       )
+
   (svg:with-svg (stream 1200 1200 :default-stroke-width 0.0015)
-    (svg:comment stream (format nil "(svg-examples:polygon-art :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
-                                count center sides spins offset step))
+    (let ((msg (format nil "(svg-examples:polygon-art :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
+                       count center sides spins offset step)))
+      (svg:comment stream msg)
+      (hunchentoot:log-message* :info msg))
     (loop
       :with dt = (/ (* 2 pi) count)
       :for i :below count :by step
