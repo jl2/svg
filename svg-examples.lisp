@@ -69,7 +69,8 @@
     (let ((msg (format nil "(svg-examples:mandel-svg :c ~a :exp ~a)"
                        c exp)))
       (svg:comment stream msg)
-      (hunchentoot:log-message* :info msg))
+      (when (boundp 'hunchentoot:*acceptor*)
+        (hunchentoot:log-message* :info msg)))
     (loop
       :with xmin = -1.25
       :with xmax = 1.25
@@ -180,7 +181,8 @@
     (let ((msg (format nil "(svg-examples:polygon-art :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
                        count center sides spins offset step)))
       (svg:comment stream msg)
-      (hunchentoot:log-message* :info msg))
+      (when (boundp 'hunchentoot:*acceptor*)
+        (hunchentoot:log-message* :info msg)))
     (loop
       :with dt = (/ (* 2 pi) count)
       :for i :below count :by step
