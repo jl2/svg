@@ -9,6 +9,7 @@
    #:polygon-art
    #:mandel-example
    #:polygon-example
+   #:gen-wat-art
    ))
 
 (in-package #:svg-examples)
@@ -31,7 +32,8 @@
     (let ((msg  (format nil "(svg-examples:poly-example :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
                         count center sides spins offset step)))
       (svg:comment stream msg)
-      (hunchentoot:log-message* :info msg))
+      (when (boundp 'hunchentoot:*acceptor*)
+        (hunchentoot:log-message* :info msg)))
     (loop :for i :below count :by step :do
       (svg:regular-polygon
        stream
@@ -71,6 +73,7 @@
       (svg:comment stream msg)
       (when (boundp 'hunchentoot:*acceptor*)
         (hunchentoot:log-message* :info msg)))
+
     (loop
       :with xmin = -1.25
       :with xmax = 1.25
@@ -181,8 +184,7 @@
     (let ((msg (format nil "(svg-examples:polygon-art :count ~a :center ~a :sides ~a :spins ~a :offset ~a :step ~a)"
                        count center sides spins offset step)))
       (svg:comment stream msg)
-      (when (boundp 'hunchentoot:*acceptor*)
-        (hunchentoot:log-message* :info msg)))
+      (when (boundp 'hunchentoot:*acceptor*) (hunchentoot:log-message* :info msg)))
     (loop
       :with dt = (/ (* 2 pi) count)
       :for i :below count :by step
@@ -204,3 +206,83 @@
                                                 (+ 0.2 (random 0.5))
                                                 (random 1.0)
                                                 0.25)))))
+
+(defun gen-wat-art (&key
+                      (stream *standard-output*)
+                      (count (+ 180 (random 90)))
+                      (center (vec2 0 0.0))
+                      (spins (1+ (random 3.0)))
+                      (offset (random pi))
+                      (step (1+ (random 8)))
+                      (c (random-complex 2.8 2.80))
+                      (exp (+ 1.1  (random pi)))
+                      )
+
+  (svg:with-svg (stream 1200 1200 :default-stroke-width 0.0015)
+    (let ((msg (format nil "(svg-examples:gen-wat-art :count ~a :center ~a :spins ~a :offset ~a :step ~a :c ~a  :exp ~a)"
+                       count center spins offset step c exp)))
+      (svg:comment stream msg)
+      (when (boundp 'hunchentoot:*acceptor*)
+        (hunchentoot:log-message* :info msg)))
+    (loop
+      :with xmin = -5.25
+      :with xmax = 5.25
+      :with xcount = 80
+      :with dx = (/ (- xmax xmin)
+                    xcount)
+      :for i :below xcount
+      :for curx = (+ xmin (* dx i))
+      :do
+         (loop
+           :with ymin = -5.25
+           :with ymax = 5.25
+           :with ycount = 80
+           :with dy = (/ (- ymax ymin)
+                         ycount)
+           :for j :below ycount
+           :for cury = (+ ymin (* dy j))
+           :for pt = (complex curx cury)
+           
+           :do
+              (loop
+                :with alpha = 0.2
+                :for mpt = pt :then goes-to
+                :for i :below 9
+                :while (< (abs mpt) 4.0)
+                :for goes-to = (mandel-iterate mpt c exp)
+                  :then (mandel-iterate goes-to c exp)
+                :with green = (random 0.2)
+                :for color :in (list (vec4 (random 0.2) green (random 1.0) alpha)
+                                     (vec4 (random 0.3) green (random 0.9) alpha)
+                                     (vec4 (random 0.4) green (random 0.8) alpha)
+                                     (vec4 (random 0.5) green (random 0.7) alpha)
+                                     (vec4 (random 0.6) green (random 0.6) alpha)
+                                     (vec4 (random 0.7) green (random 0.5) alpha)
+                                     (vec4 (random 0.8) green (random 0.4) alpha)
+                                     (vec4 (random 0.9) green (random 0.3) alpha)
+                                     (vec4 (random 1.0) green (random 0.2) alpha))
+                
+                :do
+                   (svg:regular-polygon stream
+                                        (v* 0.125 (v+ (complex-to-vector mpt)
+                                                      center))
+                                        (+ 3 i)
+                                        (* (/ 1 (+ 10 i)) (sqrt (* green (abs (- mpt goes-to)))))
+                                        :angle-offset (+ offset
+                                                         (* (abs mpt)
+                                                            (/ pi
+                                                               (/ count
+                                                                  spins))))
+                                        :stroke-color (vec4 0 0.8 green 1)
+                                        :fill-color color)
+
+                )
+           ))
+    ))
+
+(hunchentoot:define-easy-handler (wat-art :uri "/wat-art") ()
+  (setf (hunchentoot:content-type*) "image/svg+xml")
+  (with-output-to-string (outf)
+    (gen-wat-art :stream outf)))
+
+
