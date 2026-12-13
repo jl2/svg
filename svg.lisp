@@ -246,7 +246,7 @@
 
 (defun view-box (stream view-min view-width)
   "Write an SVG polygon to stream."
-  (cond ((and (and view-min view-width) (or view-min view-width))
+  (cond ((and view-min view-width)
          (format stream "viewBox=\"~f ~f ~f ~f\""
                  (vx view-min)
                  (vy view-min)
