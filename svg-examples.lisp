@@ -268,12 +268,12 @@
                                         (v* 0.125 (v+ (complex-to-vector mpt)
                                                       center))
                                         (+ 3 i)
-                                        (* (/ 1 (+ 10 i)) (sqrt (* green (abs (- mpt goes-to)))))
+                                        (* (/ 1 (+ 30 i)) (sqrt (abs (- mpt goes-to))))
                                         :angle-offset (+ offset
                                                          (* (abs mpt)
-                                                            (/ pi
-                                                               (/ count
-                                                                  spins))))
+                                                            pi
+                                                            (/ count
+                                                               spins)))
                                         :stroke-color (vec4 0 0.8 green 1)
                                         :fill-color color)
 
