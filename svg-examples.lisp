@@ -225,6 +225,17 @@
       (when (boundp 'hunchentoot:*acceptor*)
         (hunchentoot:log-message* :info msg)))
     (loop
+      :with alpha = 0.2
+      :with green = (random 0.2)
+      :with color-map = (list (vec4 (random 0.2) green (random 1.0) alpha)
+                              (vec4 (random 0.3) green (random 0.9) alpha)
+                              (vec4 (random 0.4) green (random 0.8) alpha)
+                              (vec4 (random 0.5) green (random 0.7) alpha)
+                              (vec4 (random 0.6) green (random 0.6) alpha)
+                              (vec4 (random 0.7) green (random 0.5) alpha)
+                              (vec4 (random 0.8) green (random 0.4) alpha)
+                              (vec4 (random 0.9) green (random 0.3) alpha)
+                              (vec4 (random 1.0) green (random 0.2) alpha))
       :with xmin = -5.25
       :with xmax = 5.25
       :with xcount = 80
@@ -245,22 +256,12 @@
            
            :do
               (loop
-                :with alpha = 0.2
                 :for mpt = pt :then goes-to
                 :for i :below 9
                 :while (< (abs mpt) 4.0)
                 :for goes-to = (mandel-iterate mpt c exp)
                   :then (mandel-iterate goes-to c exp)
-                :with green = (random 0.2)
-                :for color :in (list (vec4 (random 0.2) green (random 1.0) alpha)
-                                     (vec4 (random 0.3) green (random 0.9) alpha)
-                                     (vec4 (random 0.4) green (random 0.8) alpha)
-                                     (vec4 (random 0.5) green (random 0.7) alpha)
-                                     (vec4 (random 0.6) green (random 0.6) alpha)
-                                     (vec4 (random 0.7) green (random 0.5) alpha)
-                                     (vec4 (random 0.8) green (random 0.4) alpha)
-                                     (vec4 (random 0.9) green (random 0.3) alpha)
-                                     (vec4 (random 1.0) green (random 0.2) alpha))
+                :for color :in color-map
                 
                 :do
                    (svg:regular-polygon stream
