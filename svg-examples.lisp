@@ -211,34 +211,33 @@
                     &key
                       (stream *standard-output*)
                       (count (+ 280 (random 900)))
-                      (center (vec2 0 0.0))
-                      (spins (1+ (random 9.0)))
+                      (center (vec2 0.0 0.0))
+                      (spins (1+ (random 3.0)))
                       (offset (random pi))
                       (step (1+ (random 8)))
-                      (c (random-complex 2.8 2.80))
+                      (c (+ (complex -1.4 -1.4) (random-complex 2.8 2.80)))
                       (exp (+ 1.1  (random pi)))
-                      (alpha 0.2)
-                      (color-map (list (vec4 (random 0.2) #1=(random 0.2) (random 1.0) alpha)
-                                       (vec4 (random 0.3) #1# (random 0.9) alpha)
-                                       (vec4 (random 0.4) #1# (random 0.8) alpha)
-                                       (vec4 (random 0.5) #1# (random 0.7) alpha)
-                                       (vec4 (random 0.6) #1# (random 0.6) alpha)
-                                       (vec4 (random 0.7) #1# (random 0.5) alpha)
-                                       (vec4 (random 0.8) #1# (random 0.4) alpha)
-                                       (vec4 (random 0.9) #1# (random 0.3) alpha)
-                                       (vec4 (random 1.0) #1# (random 0.2) alpha)))
-                      (xmin -5.25)
-                      (xmax 5.25)
-                      (xcount 80)
-                      (ymin -5.25)
-                      (ymax 5.25)
-                      (ycount 80))
+                      (color-map (list (vec4 (random 1.0) #1=(random 0.3) (random 1.0) (random 0.4))
+                                       (vec4 (random 0.9) #1# (random 0.9) (random 0.4))
+                                       (vec4 (random 0.7) #1# (random 0.8) (random 0.4))
+                                       (vec4 (random 0.4) #1# (random 0.7) (random 0.4))
+                                       (vec4 (random 0.6) #1# (random 0.6) (random 0.4))
+                                       (vec4 (random 0.7) #1# (random 0.5) (random 0.4))
+                                       (vec4 (random 0.8) #1# (random 0.4) (random 0.4))
+                                       (vec4 (random 0.9) #1# (random 0.9) (random 0.4))
+                                       (vec4 (random 1.0) #1# (random 0.2) (random 0.4))))
+                      (xmin -2.25)
+                      (xmax 2.25)
+                      (xcount 40)
+                      (ymin -2.25)
+                      (ymax 2.25)
+                      (ycount 40))
 
 
-  (svg:with-svg (stream 800 800 :default-stroke-width 0.0015)
+  (svg:with-svg (stream 1000 1000 :default-stroke-width 0.0015)
     (let ((msg (format nil "~%(svg-examples:gen-wat-art :count ~a :center ~a ~
  :spins ~a :offset ~a :step ~a ~
- :c ~a :exp ~a :alpha ~a :color-map ~a ~
+ :c ~a :exp ~a :color-map ~a ~
  :xmin ~a :xmax ~a :xcount ~a :ymin ~a :ymax ~a :ycount ~a)"
                        count
                        center
@@ -247,7 +246,6 @@
                        step
                        c
                        exp
-                       alpha
                        (format nil "(~{~a~^ ~})" color-map)
                        xmin
                        xmax
@@ -275,24 +273,25 @@
            :do
               (loop
                 :for mpt = pt :then goes-to
-                :for i :below 90
-                :while (< (abs mpt) 4.0)
+                :for i :below 8
+                :while (< (abs mpt) 6.0)
                 :for goes-to = (mandel-iterate mpt c exp)
                   :then (mandel-iterate goes-to c exp)
                 :for color :in color-map
 
                 :do
                    (svg:regular-polygon stream
-                                        (v* 0.125 (v+ (complex-to-vector mpt)
-                                                      center))
+                                        (v* 0.0125 (v+ center
+                                                       (complex-to-vector goes-to)
+                                                      (vec2 curx cury)
+                                                   ))
                                         (+ 3 i)
-                                        (* (/ 1 (+ 30 i)) (sqrt (abs (- mpt goes-to))))
-                                        :angle-offset (+ offset
-                                                         (* (abs mpt)
-                                                            step
-                                                            pi
-                                                            (/ count
-                                                               spins)))
+                                        (* (/ 1 (+ 30 i)) (sqrt (abs mpt)))
+                                        :angle-offset (+ spins (+ offset
+                                                                  (* (realpart goes-to)
+                                                                     (1+ i) 
+                                                                     pi
+                                                                     )))
                                         :stroke-color (vec4 0 0.8 (random 0.3) 1)
                                         :fill-color color))))))
 
