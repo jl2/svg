@@ -185,7 +185,7 @@
 
 (defun comment (stream comment-text)
   "Leave a comment in the SVG stream."
-  (format stream "<!-- ~a -->" comment-text))
+  (format stream "<!-- ~a -->~%" comment-text))
 
 (defun regular-polygon (stream center side-count radius
                         &key
