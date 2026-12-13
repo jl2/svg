@@ -92,7 +92,7 @@
            :for j :below ycount
            :for cury = (+ ymin (* dy j))
            :for pt = (complex curx cury)
-               
+
            :do
               (loop
                 :with alpha = 0.2
@@ -207,11 +207,12 @@
                                                 (random 1.0)
                                                 0.25)))))
 
-(defun gen-wat-art (&key
+(defun gen-wat-art (
+                    &key
                       (stream *standard-output*)
-                      (count (+ 180 (random 90)))
+                      (count (+ 280 (random 900)))
                       (center (vec2 0 0.0))
-                      (spins (1+ (random 3.0)))
+                      (spins (1+ (random 9.0)))
                       (offset (random pi))
                       (step (1+ (random 8)))
                       (c (random-complex 2.8 2.80))
@@ -233,15 +234,32 @@
                       (ymax 5.25)
                       (ycount 80))
 
-  (svg:with-svg (stream 1200 1200 :default-stroke-width 0.0015)
-    (let ((msg (format nil "(svg-examples:gen-wat-art :count ~a :center ~a :spins ~a :offset ~a :step ~a :c ~a  :exp ~a)"
-                       count center spins offset step c exp)))
+
+  (svg:with-svg (stream 800 800 :default-stroke-width 0.0015)
+    (let ((msg (format nil "~%(svg-examples:gen-wat-art :count ~a :center ~a ~
+ :spins ~a :offset ~a :step ~a ~
+ :c ~a :exp ~a :alpha ~a :color-map ~a ~
+ :xmin ~a :xmax ~a :xcount ~a :ymin ~a :ymax ~a :ycount ~a)"
+                       count
+                       center
+                       spins
+                       offset
+                       step
+                       c
+                       exp
+                       alpha
+                       (format nil "(~{~a~^ ~})" color-map)
+                       xmin
+                       xmax
+                       xcount
+                       ymin
+                       ymax
+                       ycount
+                       )))
       (svg:comment stream msg)
       (when (boundp 'hunchentoot:*acceptor*)
         (hunchentoot:log-message* :info msg)))
     (loop
-
-
       :with dx = (/ (- xmax xmin)
                     xcount)
       :for i :below xcount
@@ -253,16 +271,16 @@
            :for j :below ycount
            :for cury = (+ ymin (* dy j))
            :for pt = (complex curx cury)
-           
+
            :do
               (loop
                 :for mpt = pt :then goes-to
-                :for i :below 9
+                :for i :below 90
                 :while (< (abs mpt) 4.0)
                 :for goes-to = (mandel-iterate mpt c exp)
                   :then (mandel-iterate goes-to c exp)
                 :for color :in color-map
-                
+
                 :do
                    (svg:regular-polygon stream
                                         (v* 0.125 (v+ (complex-to-vector mpt)
@@ -271,6 +289,7 @@
                                         (* (/ 1 (+ 30 i)) (sqrt (abs (- mpt goes-to))))
                                         :angle-offset (+ offset
                                                          (* (abs mpt)
+                                                            step
                                                             pi
                                                             (/ count
                                                                spins)))
@@ -283,5 +302,4 @@
   (setf (hunchentoot:content-type*) "image/svg+xml")
   (with-output-to-string (outf)
     (gen-wat-art :stream outf)))
-
 
