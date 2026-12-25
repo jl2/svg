@@ -150,12 +150,13 @@
                (stroke-width *default-stroke-width*)
                (stroke-color *default-stroke-color*))
   "Write an SVG line to stream."
-  (format stream
-          "<line x1=\"~f\" y1=\"~f\" x2=\"~f\" y2=\"~f\" stroke=~s stroke-width=\"~f\"/>"
-          (vx pt1) (vy pt1)
-          (vx pt2) (vy pt2)
-          (color nil stroke-color)
-          stroke-width))
+  (let ((color-string (color nil stroke-color)))
+    (format stream
+            "<line x1=\"~f\" y1=\"~f\" x2=\"~f\" y2=\"~f\" stroke=\"~a\" stroke-width=\"~f\"/>"
+            (vx pt1) (vy pt1)
+            (vx pt2) (vy pt2)
+            color-string
+            stroke-width)))
 
 (defun polygon (stream points
                 &key
